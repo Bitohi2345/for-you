@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For you</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="art.css">
+<style>
+  /* layout: the picture fills the first screen (left and sticky on wide screens);
+     the letter sits beside or below it in a single reading column */
+  .page { display: grid; grid-template-columns: minmax(0, 1fr); }
+
+  .stage {
+    height: min(64vh, 124vw);
+    height: min(64svh, 124vw);
+    min-height: 340px;
+  }
+
+  .letter {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 28px 24px 72px;
+    max-width: 37rem;
+  }
+  .say {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-weight: 300;
+    font-size: clamp(2.3rem, 11vw, 3.9rem);
+    line-height: 1.04;
+    letter-spacing: -0.045em;
+    color: var(--ink);
+    text-shadow: 0 0 9px var(--violet), 0 0 34px var(--blush);
+    text-wrap: balance;
+  }
+  .caret {
+    display: inline-block;
+    width: .5ch;
+    height: .82em;
+    margin-left: .1em;
+    vertical-align: -0.06em;
+    background: var(--blush);
+    box-shadow: 0 0 12px var(--blush);
+    animation: blink 1.05s steps(1) infinite;
+    transition: opacity 1.2s ease;
+  }
+  .caret.done { opacity: 0; animation: none; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .words {
+    display: flex;
+    flex-direction: column;
+    gap: 1.05em;
+    font-size: clamp(1.14rem, 1.02rem + .55vw, 1.34rem);
+    line-height: 1.62;
+    color: var(--letter);
+  }
+  .words p { margin: 0; text-wrap: pretty; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: .6rem; }
+  .quiet {
+    padding: 6px 0 3px;
+    font-family: var(--font-mono);
+    font-weight: 300;
+    font-size: .78rem;
+    letter-spacing: .06em;
+    color: var(--mute);
+    background: none;
+    border: 0;
+    border-bottom: 1px solid currentColor;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .quiet:hover { color: var(--ink); }
+  .quiet:focus-visible { outline: 2px solid var(--blush); outline-offset: 5px; }
+
+  /* entrance: only when the script has started the sequence */
+  .seq .say .ch { opacity: 0; }
+  .seq .say .ch.on { opacity: 1; }
+  .seq .words p,
+  .seq .controls {
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 1.5s ease, transform 1.5s ease;
+  }
+  .seq .words.in p,
+  .seq .controls.in { opacity: 1; transform: none; }
+
+  /* a tablet held upright: the picture stays on top, the letter is centred under it */
+  @media (min-width: 700px) {
+    .letter { margin-inline: auto; padding: 36px 32px 96px; }
+  }
+
+  /* a laptop, or a tablet on its side: picture on the left, letter on the right */
+  @media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+    .page {
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+      align-items: start;
+      max-width: 1240px;
+      margin-inline: auto;
+    }
+    .stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100svh;
+      max-height: 900px;
+    }
+    .letter { margin-inline: 0; padding: min(30vh, 250px) 56px 96px 28px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .caret { display: none; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <section class="stage ascii-stage" id="stage"></section>
+
+  <article class="letter">
+    <!-- The headline. Change it here, or add &say=Your+words to the link. -->
+    <h1 class="say" id="say">For you.</h1>
+
+    <!-- =====================================================
+         YOUR LETTER
+         Replace the paragraphs below with your own words.
+         One <p> ... </p> per paragraph.
+         ===================================================== -->
+    <div class="words" id="words">
+      <p>This is where your letter goes. Say the thing you have been meaning to say, in your own words, at whatever length it needs.</p>
+      <p>The picture above plays once when the page opens and then keeps moving quietly while they read.</p>
+    </div>
+
+    <div class="controls" id="controls">
+      <button class="quiet" id="again" type="button">Watch it again</button>
+      <a class="quiet" href="./">More letters</a>
+    </div>
+  </article>
+
+</main>
+
+<script src="engine.js"></script>
+<script src="scenes-flowers.js"></script>
+<script src="scenes-sky.js"></script>
+<script src="scenes-land.js"></script>
+<script>
+(() => {
+  'use strict';
+  const A = window.ASCII;
+  const q = new URLSearchParams(location.search);
+  const def = A.byId[q.get('art')] || A.scenes[0];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // the page takes its colours from the scene
+  const rootStyle = document.documentElement.style;
+  rootStyle.setProperty('--night', def.theme.bg);
+  rootStyle.setProperty('--plum', def.theme.halo);
+  rootStyle.setProperty('--blush', def.theme.accent);
+  rootStyle.setProperty('--violet', def.theme.glow);
+  document.title = def.title;
+
+  const stage = document.getElementById('stage');
+  const say = document.getElementById('say');
+  const words = document.getElementById('words');
+  const controls = document.getElementById('controls');
+  if (q.get('say')) say.textContent = q.get('say').slice(0, 80);
+
+  const inst = A.mount(stage, def, { offset: Number(q.get('t')) || 0 });
+
+  function sequenceText() {
+    const text = say.textContent.trim();
+    say.setAttribute('aria-label', text);
+    say.textContent = '';
+    const chars = [...text].map(ch => {
+      const s = document.createElement('span');
+      s.className = 'ch'; s.textContent = ch; s.setAttribute('aria-hidden', 'true');
+      say.appendChild(s); return s;
+    });
+    const caret = document.createElement('span');
+    caret.className = 'caret'; caret.setAttribute('aria-hidden', 'true');
+    caret.style.visibility = 'hidden';
+    say.appendChild(caret);
+    [...words.children].forEach((p, i) => { p.style.transitionDelay = Math.min(i * .45, 2.7) + 's'; });
+    document.documentElement.classList.add('seq');
+
+    setTimeout(() => {
+      caret.style.visibility = '';
+      let i = 0;
+      (function type() {
+        if (i < chars.length) {
+          chars[i].classList.add('on');
+          say.insertBefore(caret, chars[i].nextSibling);
+          const pause = chars[i].textContent === ' ' ? 260 : 95 + Math.random() * 90;
+          i++; setTimeout(type, pause);
+        } else {
+          setTimeout(() => words.classList.add('in'), 700);
+          setTimeout(() => { controls.classList.add('in'); caret.classList.add('done'); }, 3600);
+        }
+      })();
+    }, 6800);
+  }
+
+  function start() {
+    inst.play();
+    if (!reduce && !q.has('t')) sequenceText();
+  }
+  function whenVisible(fn) {
+    if (!document.hidden) return fn();
+    document.addEventListener('visibilitychange', function once() {
+      if (!document.hidden) { document.removeEventListener('visibilitychange', once); fn(); }
+    });
+  }
+  const fontReady = document.fonts && document.fonts.load
+    ? Promise.race([document.fonts.load('500 12px "DM Mono"'), new Promise(r => setTimeout(r, 1400))]).catch(() => {})
+    : Promise.resolve();
+  fontReady.then(() => whenVisible(start));
+
+  document.getElementById('again').addEventListener('click', () => {
+    inst.play();
+    stage.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  });
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(es => inst.wake(es[0].isIntersecting)).observe(stage);
+  }
+})();
+</script>
+</body>
+</html>
