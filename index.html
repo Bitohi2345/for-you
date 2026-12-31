@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hydrangea after rain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* layout: the flower fills the first screen (left and sticky on wide screens);
+       the letter sits beside or below it in a single reading column */
+    --night: #09050c;        /* near-black with a plum cast, the whole page */
+    --plum: #1e0e23;         /* faint bloom of light behind the flower */
+    --ink: #f6f2ff;          /* the headline, lit like a sign */
+    --letter: #cdd0de;       /* the letter's running text */
+    --mute: #767b93;         /* quiet controls */
+    --blush: #ff5fc4;        /* caret, focus and the pink of the neon */
+    --violet: #ff9be0;       /* the glow around the headline */
+    --font-mono: "DM Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --font-letter: "Newsreader", "Iowan Old Style", Georgia, serif;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html { margin: 0; background: var(--night); }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100svh;
+    background: var(--night);
+    color: var(--ink);
+    font-family: var(--font-letter);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* ---------- the flower ---------- */
+  .stage {
+    position: relative;
+    height: min(64vh, 124vw);
+    height: min(64svh, 124vw);
+    min-height: 340px;
+  }
+  .stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(62% 48% at 50% 38%, var(--plum), transparent 74%);
+    pointer-events: none;
+  }
+  /* the script sizes both canvases so each character cell is a whole number of screen pixels */
+  #bloom {
+    position: absolute;
+    left: 0; top: 0;
+    display: block;
+    touch-action: pan-y;
+  }
+  /* a blurred copy of the drawing underneath gives the characters their neon halo */
+  #glow {
+    position: absolute;
+    left: 0; top: 0;
+    display: block;
+    filter: blur(7px) saturate(1.7) brightness(1.5);
+    opacity: .9;
+    pointer-events: none;
+  }
+
+  /* ---------- the letter ---------- */
+  .letter {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 28px 24px 72px;
+    max-width: 37rem;
+  }
+  .sorry {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-weight: 300;
+    font-size: clamp(2.3rem, 11vw, 3.9rem);
+    line-height: 1.04;
+    letter-spacing: -0.045em;
+    color: var(--ink);
+    text-shadow: 0 0 9px var(--violet), 0 0 34px var(--blush);
+    white-space: nowrap;
+  }
+  .caret {
+    display: inline-block;
+    width: .5ch;
+    height: .82em;
+    margin-left: .1em;
+    vertical-align: -0.06em;
+    background: var(--blush);
+    box-shadow: 0 0 12px var(--blush);
+    animation: blink 1.05s steps(1) infinite;
+    transition: opacity 1.2s ease;
+  }
+  .caret.done { opacity: 0; animation: none; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .words {
+    display: flex;
+    flex-direction: column;
+    gap: 1.05em;
+    font-size: clamp(1.14rem, 1.02rem + .55vw, 1.34rem);
+    line-height: 1.62;
+    color: var(--letter);
+  }
+  .words p { margin: 0; text-wrap: pretty; }
+
+  .again {
+    align-self: flex-start;
+    margin-top: .6rem;
+    padding: 6px 0 3px;
+    font-family: var(--font-mono);
+    font-weight: 300;
+    font-size: .78rem;
+    letter-spacing: .06em;
+    color: var(--mute);
+    background: none;
+    border: 0;
+    border-bottom: 1px solid currentColor;
+    cursor: pointer;
+  }
+  .again:hover { color: var(--ink); }
+  .again:focus-visible { outline: 2px solid var(--blush); outline-offset: 5px; }
+
+  /* entrance: only when the script has started the sequence */
+  .seq .sorry .ch { opacity: 0; }
+  .seq .sorry .ch.on { opacity: 1; }
+  .seq .words p,
+  .seq .again {
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 1.5s ease, transform 1.5s ease;
+  }
+  .seq .words.in p,
+  .seq .again.in { opacity: 1; transform: none; }
+
+  /* a tablet held upright: the flower stays on top, the letter is centred under it */
+  @media (min-width: 700px) {
+    .letter { margin-inline: auto; padding: 36px 32px 96px; }
+  }
+
+  /* a laptop, or a tablet on its side: flower on the left, letter on the right */
+  @media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+    .page {
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+      align-items: start;
+      max-width: 1240px;
+      margin-inline: auto;
+    }
+    .stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100svh;
+      max-height: 900px;
+    }
+    .letter { margin-inline: 0; padding: min(30vh, 250px) 56px 96px 28px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .caret { display: none; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <section class="stage" id="stage">
+    <canvas id="glow" aria-hidden="true"></canvas>
+    <canvas id="bloom" role="img" aria-label="A hydrangea drawn in glowing text characters. It grows in the rain and opens into pink, lilac and periwinkle blooms. Petals drift on the breeze, fireflies glow, and a cat sits on the ground, now and then taking a bite of a bloom and spitting it out."></canvas>
+  </section>
+
+  <article class="letter">
+    <h1 class="sorry" id="sorry">I'm sorry.</h1>
+
+    <!-- =====================================================
+         YOUR LETTER
+         Replace the paragraphs below with your own words.
+         One <p> ... </p> per paragraph.
+         ===================================================== -->
+    <div class="words" id="words">
+      <p>I've been turning it over since it happened, and I keep landing in the same place. I was wrong, and I hurt you.</p>
+      <p>You don't owe me anything for reading this. I just didn't want another day to go by without you knowing that I see it, and that I mean it.</p>
+    </div>
+
+    <button class="again" id="again" type="button">Watch it bloom again</button>
+  </article>
+
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const stage  = document.getElementById('stage');
+  const canvas = document.getElementById('bloom');
+  const ctx    = canvas.getContext('2d');
+  const glow   = document.getElementById('glow');
+  const gctx   = glow.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- small helpers ---------- */
+  const PI = Math.PI, TAU = PI * 2;
+  const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = x => { x = clamp01(x); return x * x * (3 - 2 * x); };
+  const easeOut = x => 1 - Math.pow(1 - clamp01(x), 3);
+  const easeInOut = x => { x = clamp01(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+  const easeBack = x => { x = clamp01(x); const c = 1.25; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  // which stroke character follows a direction on screen (y points down)
+  function dirChar(a) {
+    const deg = (((a % PI) + PI) % PI) * 180 / PI;
+    if (deg < 22 || deg >= 158) return 45;   // -
+    if (deg < 68) return 92;                 // \
+    if (deg < 112) return 124;               // |
+    return 47;                               // /
+  }
+
+  /* ---------- the character grid ----------
+     Everything is drawn into a grid of small characters. Distances in the scene are
+     measured in cell widths; a cell is AR times taller than it is wide. */
+  let AR = 1.9;
+  let cols = 0, rows = 0, cwD = 0, chD = 0, Hs = 0, stW = 0, stH = 0;
+  let CH, CR, CG, CB, PCH, PKEY;   // this frame's character and colour per cell, and what is on the canvas now
+  const GLYPH = []; for (let i = 0; i < 128; i++) GLYPH[i] = String.fromCharCode(i);
+  const styles = new Map();
+
+  function put(c, r, code, R, G, B) {
+    if (c < 0 || r < 0 || c >= cols || r >= rows) return;
+    const i = r * cols + c;
+    CH[i] = code; CR[i] = R; CG[i] = G; CB[i] = B;
+  }
+
+  /* ---------- colours ---------- */
+  // petals run hot pink -> orchid -> lilac -> periwinkle
+  const STOPS = [[0, 255, 84, 170], [.4, 244, 110, 222], [.7, 198, 122, 255], [1, 140, 134, 255]];
+  function petalRGB(h, out) {
+    h = clamp01(h);
+    for (let i = 1; i < STOPS.length; i++) {
+      if (h <= STOPS[i][0]) {
+        const a = STOPS[i - 1], b = STOPS[i], t = (h - a[0]) / (b[0] - a[0]);
+        out[0] = lerp(a[1], b[1], t); out[1] = lerp(a[2], b[2], t); out[2] = lerp(a[3], b[3], t);
+        return;
+      }
+    }
+  }
+  const BUD = [130, 220, 170];            // closed buds are green
+  const PETAL_RAMP = " .'^:~vcoO0@";      // thin to full
+  const LEAF_RAMP  = ".,:;=+*";
+  const FUR_RAMP   = " .:;+=x#%@";
+
+  /* ---------- the plant ---------- */
+  let scene = null;
+
+  function bez(p, t, out) {
+    const u = 1 - t;
+    out.x = u * u * p[0] + 2 * u * t * p[2] + t * t * p[4];
+    out.y = u * u * p[1] + 2 * u * t * p[3] + t * t * p[5];
+    out.a = Math.atan2(2 * u * (p[3] - p[1]) + 2 * t * (p[5] - p[3]),
+                       2 * u * (p[2] - p[0]) + 2 * t * (p[4] - p[2]));
+    return out;
+  }
+
+  // A mophead is a ball of small four-petalled florets. Each floret sits on a
+  // sphere; the ones near the rim are seen edge-on, so they are drawn squashed.
+  function makeHead(x, y, R, t0, spread, bias, seed) {
+    const rnd = rng(seed);
+    const s0 = Math.max(3.3, R * .17);
+    const n = Math.round(2.7 * (R / s0) * (R / s0));
+    const florets = [];
+    for (let i = 0; i < n; i++) {
+      const nz = 1 - ((i + .5) / n) * .95;
+      const rr = Math.sqrt(1 - nz * nz);
+      const lam = i * 2.39996323 + rnd() * .5;
+      const nx = rr * Math.cos(lam), ny = rr * Math.sin(lam);
+      const lit = .68 + .4 * Math.max(0, -nx * .45 - ny * .55 + nz * .7);
+      florets.push({
+        nx, ny, nz,
+        dx: rr > .05 ? nx / rr : 1, dy: rr > .05 ? ny / rr : 0,     // direction out from the middle of the head
+        sq: Math.max(.5, Math.pow(nz, .55)),                         // how squashed it looks
+        light: lit * (.72 + .28 * nz) * (.88 + rnd() * .24),
+        s: s0 * (.9 + rnd() * .22),
+        rot: rnd() * PI / 2,
+        hue: bias + .16 * (nx * .9 - ny * .5) + (rnd() - .5) * .16,
+        tBud: t0 - 1.1 + rnd() * .8,
+        tOpen: t0 + spread * Math.pow(1 - nz, .8) + rnd() * .45,
+        ph: rnd() * TAU,
+        poke: -9
+      });
+    }
+    florets.sort((a, b) => a.nz - b.nz);       // draw the nearest last
+    return { x, y, R, florets, tug: -9 };
+  }
+
+  function build() {
+    const groundY = (rows - 1) * AR;
+    const R = Math.min(cols * .27, Hs * .25);
+    const cx = cols * .5;
+    const cy = Math.max(R * .9 + AR * 1.2, groundY - R * 3.5);
+    const asc = Math.max(.95, Math.min(1.45, cols / 128));     // how big the cat is drawn
+    const catX = Math.max(17 * asc, cx - R * 1.62);
+    const nibR = Math.max(8, R * .3), nibX = catX + 10.5 * asc + 2.5 + nibR, nibY = groundY - 20 * asc;
+
+    // a whole bush: the big pink bloom, two medium ones beside it, and five small
+    // ones tucked behind and below. Listed back to front.
+    const heads = [
+      makeHead(cx - R * 1.2,  cy + R * .15,  R * .36, 5.6, 1.1, .5,  55),
+      makeHead(cx + R * 1.22, cy - R * .05,  R * .3,  5.9, 1.0, .05, 62),
+      makeHead(cx - R * 1.05, cy + R * 1.25, R * .62, 4.9, 1.6, .92, 21),
+      makeHead(cx + R * 1.08, cy + R * 1.05, R * .56, 5.3, 1.4, .62, 34),
+      makeHead(cx, cy, R, 4.1, 2.3, .2, 8),
+      makeHead(cx + R * .35,  cy + R * 1.72, R * .38, 5.8, 1.1, .8,  71),
+      makeHead(nibX, nibY, nibR, 6.2, 1.0, .1, 83),              // hangs low, right in front of the cat's nose
+      makeHead(cx + R * 1.36, cy + R * 2.1,  R * .34, 6.0, 1.0, .45, 90)
+    ];
+
+    const p = { x: 0, y: 0, a: 0 };
+    const stems = [], leaves = [];
+    const leaf = (bx, by, side, a, L, t0) => leaves.push({
+      bx, by, a, L, W: L * .3, t0,
+      a0: side < 0 ? PI * 1.5 - .35 : -PI * .5 + .35
+    });
+    const stemTo = (h, x0, bend, t0, thick) => {
+      const b = [x0, groundY, lerp(x0, h.x, bend), lerp(groundY, h.y, .5), h.x, h.y + h.R * .3];
+      stems.push({ p: b, t0, dur: 2.7, thick });
+      return b;
+    };
+    const s0 = stemTo(heads[0], cx - R * .1, .05, 1.2, false);
+    const s1 = stemTo(heads[1], cx + R * .2, .05, 1.3, false);
+    const sl = stemTo(heads[2], cx - R * .16, .1, .8, false);
+    const sr = stemTo(heads[3], cx + R * .3, .12, 1.0, false);
+    const sm = stemTo(heads[4], cx + R * .06, 1.7, .5, true);
+    const s5 = stemTo(heads[5], cx + R * .15, .3, 1.4, false);
+    const s6 = stemTo(heads[6], cx - R * .2, .35, 1.5, false);
+    const s7 = stemTo(heads[7], cx + R * .4, .1, 1.5, false);
+
+    // broad leaves in opposite pairs up the stems, and a collar of them under each bloom
+    bez(s0, .85, p); leaf(p.x, p.y, -1, PI + .3,  R * .6,  3.0);
+    bez(s1, .85, p); leaf(p.x, p.y,  1, -.3,      R * .55, 3.1);
+    bez(sl, .5, p);  leaf(p.x, p.y, -1, PI + .04, R * .9, 1.9);
+    bez(sr, .5, p);  leaf(p.x, p.y,  1, -.06,     R * .88, 2.0);
+    bez(sl, .86, p); leaf(p.x, p.y, -1, PI - .3,  R * .84, 2.7);
+                     leaf(p.x, p.y,  1, .5,       R * .62, 2.8);
+    bez(sr, .86, p); leaf(p.x, p.y,  1, .28,      R * .82, 2.8);
+                     leaf(p.x, p.y, -1, PI - .5,  R * .6,  2.9);
+    bez(sm, .28, p); leaf(p.x, p.y, -1, PI + .12, R * 1.08, 1.4);
+                     leaf(p.x, p.y,  1, -.16,     R * 1.05, 1.55);
+    bez(sm, .6, p);  leaf(p.x, p.y, -1, PI + .34, R * 1.12, 2.1);
+                     leaf(p.x, p.y,  1, -.38,     R * 1.1, 2.25);
+    bez(sm, .9, p);  leaf(p.x, p.y, -1, PI + .1,  R * 1.38, 2.9);
+                     leaf(p.x, p.y,  1, -.12,     R * 1.34, 3.0);
+    bez(s5, .8, p);  leaf(p.x, p.y,  1, .4,       R * .55, 3.2);
+    bez(s6, .8, p);  leaf(p.x, p.y,  1, .5,       R * .5,  3.3);
+    bez(s7, .8, p);  leaf(p.x, p.y,  1, .15,      R * .62, 3.3);
+
+    const g = rng(99);
+    const ground = [], tufts = [];
+    for (let c = 0; c < cols; c++) {
+      const v = g(); ground.push(v < .7 ? 95 : v < .82 ? 46 : v < .92 ? 44 : 34);
+      const u = g(); tufts.push(u < .05 ? 34 : u < .09 ? 44 : u < .12 ? 118 : 0);
+    }
+
+    const sd = rng(77);
+    const dust = [];
+    for (let i = Math.round(cols * rows / 110); i > 0; i--) dust.push({ c: Math.floor(sd() * cols), r: Math.floor(sd() * (rows - 2)), ph: sd() * TAU, sp: .5 + sd() * 1.4, code: [46, 46, 39, 94, 43][Math.floor(sd() * 5)], b: .35 + sd() * .65 });
+
+    const rr = rng(5);
+    const drops = [];
+    for (let i = Math.round(cols * .55); i > 0; i--) drops.push({ x: Math.floor(rr() * cols), y: rr() * Hs, v: Hs * (.4 + rr() * .3), k: rr(), b: rr() });
+
+    // fireflies wander the lower half of the scene
+    const fr = rng(31);
+    const flies = [];
+    for (let i = 0; i < 8; i++) flies.push({ x: cols * (.06 + fr() * .88), y: lerp(cy + R * 1.2, groundY - 4, fr()), ax: R * (.12 + fr() * .2), ay: R * (.06 + fr() * .1), sp: .25 + fr() * .35, ph: fr() * TAU });
+
+    scene = { heads, stems, leaves, ground, tufts, drops, dust, flies, groundY, cy, cx, R, asc,
+              splashes: [], drift: [], nextDrift: 8.2,
+              catX, nib: heads[6], spit: [], bit: -1, spat: -1 };
+  }
+
+  // The breeze comes and goes: 0 is still air, 1 is a gust.
+  const wind = t => clamp01(.45 + .4 * Math.sin(t * .31) + .25 * Math.sin(t * .83 + 1.3));
+
+  const swayAt = (y, S) => {
+    const f = clamp01((scene.groundY - y) / (scene.groundY - scene.cy));
+    return S * Math.pow(f, 1.5);
+  };
+
+  /* ---------- drawing each part into the grid ---------- */
+  function stampDust(t) {
+    const a = reduce ? 1 : clamp01(t / 1.6);
+    for (const d of scene.dust) {
+      const b = a * d.b * (reduce ? .6 : .32 + .68 * (.5 + .5 * Math.sin(t * d.sp + d.ph)));
+      put(d.c, d.r, d.code, 255 * b, 104 * b, 196 * b);
+    }
+  }
+
+  function stampRain(t, dt) {
+    const amt = clamp01(t / .4) * (t < 3.4 ? 1 : clamp01(1 - (t - 3.4) / 3.2));
+    if (amt <= 0) return;
+    const sc = scene;
+    for (const d of sc.drops) {
+      d.y += d.v * dt;
+      if (d.y > sc.groundY) {
+        if (d.k < amt) sc.splashes.push({ c: d.x, t });
+        d.y -= sc.groundY + Math.random() * 6;
+        d.x = Math.floor(Math.random() * cols);
+      }
+      if (d.k >= amt) continue;
+      const r = Math.floor(d.y / AR);
+      put(d.x, r, 124, 120 + 70 * d.b, 50 + 30 * d.b, 110 + 60 * d.b);
+      put(d.x, r - 1, 124, 84 + 40 * d.b, 36 + 20 * d.b, 80 + 36 * d.b);
+      put(d.x, r - 2, 39, 56 + 24 * d.b, 24 + 12 * d.b, 54 + 24 * d.b);
+    }
+    for (let i = sc.splashes.length - 1; i >= 0; i--) {
+      const s = sc.splashes[i], age = t - s.t;
+      if (age > .34) { sc.splashes.splice(i, 1); continue; }
+      const r = rows - 2;
+      if (age < .14) put(s.c, r, 46, 255, 150, 220);
+      else { put(s.c - 1, r, 96, 170, 80, 150); put(s.c + 1, r, 39, 170, 80, 150); }
+    }
+  }
+
+  function stampGround(t) {
+    const a = clamp01(t / .8);
+    for (let c = 0; c < cols; c++) {
+      const k = scene.ground[c], u = scene.tufts[c];
+      if (k === 34) put(c, rows - 1, k, 30 * a, 140 * a, 104 * a); else put(c, rows - 1, k, 96 * a, 48 * a, 92 * a);
+      if (u) put(c, rows - 2, u, 22 * a, 110 * a, 84 * a);
+    }
+  }
+
+  const P = { x: 0, y: 0, a: 0 };
+  function stampStem(st, t, S) {
+    const g = easeInOut((t - st.t0) / st.dur);
+    if (g <= 0) return;
+    const n = Math.ceil(Hs * 1.4);
+    for (let i = 0; i <= n * g; i++) {
+      bez(st.p, i / n, P);
+      const x = Math.floor(P.x + swayAt(P.y, S)), r = Math.floor(P.y / AR), code = dirChar(P.a);
+      if (!st.thick) { put(x, r, code, 40, 150, 112); continue; }      // side stems stay thin and quiet
+      put(x, r, code, 70, 205, 150);
+      put(x + 1, r, code, 36, 140, 104);
+      if (i / n < .7) put(x - 1, r, code, 28, 104, 82);
+    }
+  }
+
+  // An ovate, saw-edged leaf with a midrib and side veins running out to the edge.
+  function stampLeaf(lf, t, S) {
+    const g = easeOut((t - lf.t0) / 1.8);
+    if (g <= 0) return;
+    const L = lf.L * (.12 + .88 * g), W = lf.W * g;
+    const ang = lerp(lf.a0, lf.a, g);
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    const bx = lf.bx + swayAt(lf.by, S), by = lf.by;
+    const tx = bx + dx * L, ty = by + dy * L;
+    const c0 = Math.floor(Math.min(bx, tx) - W - 1), c1 = Math.ceil(Math.max(bx, tx) + W + 1);
+    const r0 = Math.floor((Math.min(by, ty) - W - 1) / AR), r1 = Math.ceil((Math.max(by, ty) + W + 1) / AR);
+    const rib = dirChar(ang), per = Math.max(2.6, L / 6.5);
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        const px = c + .5 - bx, py = (r + .5) * AR - by;
+        const s = (px * dx + py * dy) / L;
+        if (s < 0 || s > 1) continue;
+        const q = -px * dy + py * dx;
+        const saw = Math.abs(((s * 15) % 1) - .5) * 2;
+        const w = W * 2.5 * Math.sqrt(s) * Math.pow(1 - s, .85) * (.92 + .12 * saw);
+        const aq = Math.abs(q);
+        if (aq > w) continue;
+        const qn = aq / (w + .001);
+        if (qn > .86) { put(c, r, 32, 0, 0, 0); continue; }      // a dark rim keeps overlapping leaves apart
+        let br = .4 + (q < 0 ? .16 : -.05) - .2 * qn * qn + .1 * s, code;
+        if (aq < .75 && s < .95) { code = rib; br += .42; }
+        else {
+          const along = (((s * L - aq * .9) % per) + per) % per;
+          if (along < 1.15 && qn > .08) { code = dirChar(ang + (q > 0 ? .95 : -.95)); br += .22; }
+          else code = LEAF_RAMP.charCodeAt(Math.floor(clamp01(br) * 6.99));
+        }
+        br = clamp01(br);
+        put(c, r, code, lerp(4, 84, br), lerp(36, 230, br), lerp(34, 170, br));
+      }
+    }
+  }
+
+  const rgb = [0, 0, 0];
+  let pointer = null;
+  function stampHead(h, t, S) {
+    const tg = t - h.tug;                                  // a bitten bloom is yanked toward the cat and springs back
+    const hx = h.x + swayAt(h.y, S) - (tg < .5 ? 1.6 * Math.sin(PI * tg / .5) : 0), hy = h.y;
+    for (const f of h.florets) {
+      const b = easeOut((t - f.tBud) / .55);
+      if (b <= 0) continue;
+      let o = easeBack((t - f.tOpen) / 1.25);
+      const settled = clamp01((t - f.tOpen - 1.25) / 2);
+      o *= 1 + .035 * settled * Math.sin(t * 1.3 + f.ph);
+      const px = hx + f.nx * h.R, py = hy + f.ny * h.R * .9;
+
+      if (pointer && t - pointer.t < .25 && t - f.poke > 1.1) {
+        const ddx = px - pointer.x, ddy = py - pointer.y;
+        if (ddx * ddx + ddy * ddy < f.s * f.s * 2.2) f.poke = t;
+      }
+      const pk = t - f.poke;
+      if (pk < 1.1) o *= 1 - .6 * Math.sin(PI * pk / 1.1);
+
+      const oc = clamp01(o);
+      const se = f.s * b * (.4 + .6 * o);
+      const rot = f.rot + .05 * Math.sin(t * .8 + f.ph);
+      const pd = .54 * oc, pr = lerp(.5, .47, oc);
+      petalRGB(f.hue, rgb);
+      const cr = lerp(BUD[0], rgb[0], oc), cg = lerp(BUD[1], rgb[1], oc), cb = lerp(BUD[2], rgb[2], oc);
+
+      const ext = se * 1.2;
+      const c0 = Math.floor(px - ext), c1 = Math.floor(px + ext);
+      const r0 = Math.floor((py - ext) / AR), r1 = Math.floor((py + ext) / AR);
+      for (let r = r0; r <= r1; r++) {
+        for (let c = c0; c <= c1; c++) {
+          const u = c + .5 - px;
+          let sum = 0, hit = 0, centre = 0;
+          for (let k = 0; k < 2; k++) {
+            const v = (r + .28 + k * .44) * AR - py;
+            const ur = (u * f.dx + v * f.dy) / f.sq, ut = -u * f.dy + v * f.dx;
+            const rad = Math.hypot(ur, ut) / se;
+            if (rad > 1.2) continue;
+            let a = Math.atan2(ut, ur) - rot;
+            a = (((a + PI / 4) % (PI / 2)) + PI / 2) % (PI / 2) - PI / 4;
+            const d = Math.hypot(rad * Math.cos(a) - pd, rad * Math.sin(a)) / pr;
+            if (d > 1.13) continue;
+            hit++;
+            if (rad < .17 * oc) { centre++; sum += 1; }
+            else if (d > 1) sum += .03;                                   // the shadow between florets
+            else sum += (.45 + .55 * smooth((rad - .12) / .6)) * (1 - .38 * d * d * d);   // dim throat, bright petal, soft edge
+          }
+          if (!hit) continue;
+          if (centre === 2 && oc > .6) { put(c, r, 42, 255, 238, 170); continue; }
+          const I = (sum / 2) * f.light;
+          const code = PETAL_RAMP.charCodeAt(Math.max(0, Math.min(11, Math.floor(I * 16))));
+          const m = .42 + .9 * I, hi = I > .7 ? (I - .7) * 300 : 0;
+          put(c, r, code, Math.min(255, cr * m + hi), Math.min(255, cg * m + hi), Math.min(255, cb * m + hi));
+        }
+      }
+    }
+  }
+
+  // Petals let go of the blooms and leaves blow in from the side; the breeze
+  // carries them across, and some settle on the ground for a while.
+  const LEAF_SPIN = "/-\\|";
+  function stampDrift(t, dt) {
+    if (reduce) return;
+    const sc = scene, gust = wind(t);
+    if (t > sc.nextDrift && sc.drift.length < 26) {
+      const leafy = Math.random() < .22, fromBloom = !leafy && Math.random() < .55;
+      let x = -2, y = sc.cy - sc.R * .6 + Math.random() * sc.R * 3, c;
+      if (fromBloom) {
+        const h = sc.heads[Math.floor(Math.random() * sc.heads.length)], f = h.florets[Math.floor(Math.random() * h.florets.length)];
+        x = h.x + f.nx * h.R; y = h.y + f.ny * h.R * .9; petalRGB(f.hue, rgb); c = [rgb[0], rgb[1], rgb[2]];
+      } else if (leafy) c = [90, 230, 160];
+      else { petalRGB(Math.random(), rgb); c = [rgb[0], rgb[1], rgb[2]]; }
+      sc.drift.push({ x, y, leafy, c, vx: sc.R * (.3 + Math.random() * .35), vy: sc.R * (.09 + Math.random() * .1), ph: Math.random() * TAU, rest: 0 });
+      sc.nextDrift = t + .45 + Math.random() * 1.2;
+    }
+    for (let i = sc.drift.length - 1; i >= 0; i--) {
+      const p = sc.drift[i];
+      if (!p.rest) {
+        p.x += (p.vx * (.3 + 1.2 * gust) + Math.sin(t * 2 + p.ph) * sc.R * .08) * dt;
+        p.y += (p.vy * (1.1 - .6 * gust) + Math.cos(t * 2.3 + p.ph) * sc.R * .07) * dt;
+        if (p.x > cols + 2) { sc.drift.splice(i, 1); continue; }
+        if (p.y >= sc.groundY - AR * .5) { p.y = sc.groundY - AR * .5; p.rest = t; }
+        const c = Math.floor(p.x), r = Math.floor(p.y / AR), k = Math.floor(t * 5 + p.ph);
+        if (p.leafy) { put(c, r, LEAF_SPIN.charCodeAt(k & 3), p.c[0], p.c[1], p.c[2]); put(c - 1, r, 44, p.c[0] * .5, p.c[1] * .5, p.c[2] * .5); }
+        else { put(c, r, k & 1 ? 111 : 99, p.c[0], p.c[1], p.c[2]); put(c - 1, r, 126, p.c[0] * .55, p.c[1] * .55, p.c[2] * .55); }
+      } else {
+        const fade = .8 * (1 - clamp01((t - p.rest - 7) / 5));
+        if (fade <= 0) { sc.drift.splice(i, 1); continue; }
+        const c = Math.floor(p.x);
+        put(c, rows - 2, p.leafy ? 47 : 111, p.c[0] * fade, p.c[1] * fade, p.c[2] * fade); put(c + 1, rows - 2, 44, p.c[0] * fade, p.c[1] * fade, p.c[2] * fade);
+      }
+    }
+  }
+
+  function stampFlies(t) {
+    const a = reduce ? 1 : clamp01((t - 7) / 3);
+    if (a <= 0) return;
+    for (const f of scene.flies) {
+      const tt = reduce ? f.ph : t;
+      const x = f.x + Math.sin(tt * f.sp + f.ph) * f.ax + Math.sin(tt * f.sp * .37 + f.ph * 2) * f.ax * .6;
+      const y = Math.min(scene.groundY - 3, f.y + Math.cos(tt * f.sp * .8 + f.ph) * f.ay);
+      const b = a * (.18 + .82 * Math.pow(Math.max(0, Math.sin(tt * (1.1 + f.sp) + f.ph * 3)), 2));
+      put(Math.floor(x), Math.floor(y / AR), b > .5 ? 42 : 46, 255 * b, 236 * b, 130 * b);
+    }
+  }
+
+  /* ---------- the cat ----------
+     The cat is built from rounded shapes and shaded like the flower. A shape is
+     [x1, y1, r1, x2, y2, r2, brightness]: a tube from one point to another (a ball
+     when the two points are the same). x runs nose-ward, y is height above the
+     ground as a negative number. Later shapes sit in front of earlier ones. */
+  function stampBody(prims, marks, ox, oy, sc, R, G, B) {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const p of prims) {
+      const m = Math.max(p[2], p[5]);
+      x0 = Math.min(x0, p[0] - m, p[3] - m); x1 = Math.max(x1, p[0] + m, p[3] + m);
+      y0 = Math.min(y0, p[1] - m, p[4] - m); y1 = Math.max(y1, p[1] + m, p[4] + m);
+    }
+    const ca = Math.floor(ox + x0 * sc) - 1, cb = Math.ceil(ox + x1 * sc) + 1;
+    const ra = Math.floor((oy + y0 * sc) / AR) - 1, rb = Math.min(rows - 2, Math.ceil((oy + y1 * sc) / AR));
+    for (let r = ra; r <= rb; r++) {
+      for (let c = ca; c <= cb; c++) {
+        const lx = (c + .5 - ox) / sc;
+        let sum = 0, hit = 0;
+        for (let k = 0; k < 2; k++) {
+          const ly = ((r + .28 + k * .44) * AR - oy) / sc;
+          let best = -1, top = null;
+          for (let j = 0; j < prims.length; j++) {
+            const p = prims[j], dx = p[3] - p[0], dy = p[4] - p[1], l2 = dx * dx + dy * dy;
+            const tt = l2 > 0 ? clamp01(((lx - p[0]) * dx + (ly - p[1]) * dy) / l2) : 0;
+            const dd = p[2] + (p[5] - p[2]) * tt - Math.hypot(lx - p[0] - dx * tt, ly - p[1] - dy * tt);
+            if (dd > 0) { if (dd > best) best = dd; top = p; }
+          }
+          if (!top) continue;
+          hit++; sum += top[6] * (.42 + .58 * clamp01(best * sc / 1.5));
+        }
+        if (!hit) continue;
+        const I = sum / 2, m = .32 + .76 * I;
+        put(c, r, FUR_RAMP.charCodeAt(Math.max(1, Math.min(9, Math.floor(I * 9.6)))), Math.min(255, R * m), Math.min(255, G * m), Math.min(255, B * m));
+      }
+    }
+    for (const k of marks) put(Math.floor(ox + k[0] * sc), Math.floor((oy + k[1] * sc) / AR), k[2], k[3], k[4], k[5]);
+  }
+
+  // The cat sits and idles: it breathes, its tail swishes, its head follows things,
+  // an ear twitches, it blinks. Every so often it decides the nearest bloom looks
+  // edible: it leans in with one paw raised, takes a bite, chews, regrets it,
+  // spits the petals out, shakes its head, and sits there with its tongue out.
+  const NIB0 = 10, NIB = 12;            // first nibble at 10 s, then every 12 s
+  const kf = (u, keys) => {             // ease through a list of [time, value] poses
+    if (u <= keys[0][0]) return keys[0][1];
+    for (let i = 1; i < keys.length; i++) if (u < keys[i][0]) {
+      const a = keys[i - 1], b = keys[i];
+      return lerp(a[1], b[1], smooth((u - a[0]) / (b[0] - a[0])));
+    }
+    return keys[keys.length - 1][1];
+  };
+  const REACH = [[0, 0], [.9, 0], [1.7, 5.5], [1.85, 8], [2.2, 2], [3.4, 1.5], [3.7, -1], [4.05, -1.5], [4.2, 4], [4.6, 0]];   // head forward
+  const LIFT  = [[0, 0], [.9, -1.2], [1.7, -.4], [1.85, 0], [3.4, 0], [3.9, -1.8], [4.2, .8], [4.6, 0]];                      // head up (negative)
+  const LEAN  = [[0, 0], [.9, 0], [1.7, 2.2], [1.85, 3], [2.2, .8], [3.9, -.6], [4.2, 1.6], [4.8, 0]];                        // chest forward
+  const FLAT  = [[3.3, 0], [3.6, 1], [5, 1], [5.5, 0]];                                                                      // ears back
+  const PAW   = [[1.1, 0], [1.6, 3], [2.1, 3], [2.5, 0]];                                                                    // front paw off the ground
+
+  function catShapes(t) {
+    const S = [];
+    const u = t > NIB0 ? (t - NIB0) % NIB : -1;           // seconds into the current nibble
+    const act = u >= 0 && u < 5.6;
+    const reach = act ? kf(u, REACH) : 0, lift = act ? kf(u, LIFT) : 0, lean = act ? kf(u, LEAN) : 0;
+    const flat = act ? kf(u, FLAT) : 0, paw = act ? kf(u, PAW) : 0;
+    const chew = act && u > 2 && u < 3.4 ? Math.sin(u * 24) : 0;
+    const shake = act && u > 4.35 && u < 5.3 ? Math.sin((u - 4.35) * 32) * (1 - (u - 4.35) / .95) : 0;
+    const idle = act ? 1 - smooth(u / .5) + smooth((u - 5.1) / .5) : 1;       // looking around fades out while it is busy
+
+    const br = Math.sin(t * 1.6) * .22;                                       // breathing
+    const sw = Math.sin(t * 1.15) * (.55 + .45 * Math.sin(t * .37)) + shake;  // tail swish
+    const hx = 5 + idle * (.7 * Math.sin(t * .23) + .4 * Math.sin(t * .61)) + reach + 1.5 * shake;
+    const hy = -21 + idle * (.55 * Math.sin(t * .31) - .5 * wind(t)) + lift + .6 * chew;
+    const tw = idle > .9 && Math.sin(t * 1.3 + 2) > .985 ? .9 : 0;            // ear twitch
+    const tx = 3.6 + lean + .5 * shake;                                       // top of the chest
+    const open = act && ((u > 1.5 && u < 1.88) || (u > 4.08 && u < 4.3));
+
+    S.push([-3, -1.7, 1.7, -10, -1.6, 1.45, .8]);                              // tail
+    S.push([-10, -1.6, 1.45, -14.5 + .6 * sw, Math.min(-1.1, -3.6 - 2.3 * sw), .95, .8]);
+    S.push([tx, -12, 1.5, 4.4 + lean * .4, -1.4, 1.2, .62]);                   // far front leg
+    S.push([-.5, -5.7, 5.7, -.5, -5.7, 5.7, .88]);                             // haunch
+    S.push([.5, -1.45, 1.45, 5, -1.35, 1.35, .95]);                            // hind paw
+    S.push([.5, -8, 4.5 + br, tx, -15.5, 3.6 + br * .6, .9]);                  // back and chest
+    S.push([tx + 1.6, -13, 1.65, 6.2 + paw * .9, -1.45 - paw, 1.25, .97]);     // near front leg
+    S.push([6.9 + paw * .9, -1.35 - paw, 1.35, 6.9 + paw * .9, -1.35 - paw, 1.35, .97]);
+    S.push([tx + .2, -16.5, 3.2, hx - .4, hy + 2.6, 3.2, .93]);                // neck
+    S.push([hx, hy, 4.6, hx, hy, 4.6, 1]);                                     // head
+    S.push([hx - 2.3, hy - 2.9, 1.9, hx - 3.4 - tw - 2.2 * flat, hy - 8 + 3.6 * flat, .25, .95]);        // ears
+    S.push([hx + 1.7, hy - 3.6, 1.9, hx + 3 + tw * .5 + 1.4 * flat, hy - 8.2 + 3.6 * flat, .25, .95]);
+    S.push([hx + 3.4, hy + 1.4 + .4 * chew, 2.1, hx + 3.4, hy + 1.4 + .4 * chew, 2.1, 1]);              // muzzle
+    if (open) S.push([hx + 3.3, hy + 3.5, 1.3, hx + 3.3, hy + 3.5, 1.3, .8]);                           // lower jaw
+
+    // the eye says how it is going: wide, happy, disgusted, wincing
+    let eye = (t % 3.7) < .14 ? 45 : 111;
+    if (act) eye = u < 1.85 ? 79 : u < 3.4 ? 94 : u < 4.2 ? 120 : u < 5.3 ? 62 : eye;
+    const marks = [[hx + 1.9, hy - 1, eye, 140, 255, 180]];
+    if (act && u > 1.9 && u < 4.15) marks.push([hx + 5.4, hy + 2.1, 111, 255, 120, 200]);                 // a petal poking out of its mouth
+    if (act && u > 4.25 && u < 5.4) marks.push([hx + 4.3, hy + 3.7, 85, 255, 110, 160]);                  // tongue out
+    return [S, marks, u, hx + 5.8, hy + 1.6];
+  }
+
+  function stampCat(t, dt) {
+    const sc = scene, a = sc.asc, gy = sc.groundY, f = reduce ? 1 : clamp01((t - 6.4) / 1.6);
+    if (f <= 0) return;
+    const c = catShapes(reduce ? 1 : t);
+    stampBody(c[0], c[1], sc.catX, gy, a, 255 * f, 232 * f, 244 * f);
+    if (reduce) return;
+
+    const u = c[2], turn = Math.floor((t - NIB0) / NIB);
+    if (u > 1.86 && u < 3 && sc.bit !== turn) {            // the bite: the bloom jerks and its near florets flinch shut
+      sc.bit = turn; sc.nib.tug = t;
+      for (const fl of sc.nib.florets) if (fl.nx < -.1) fl.poke = t;
+    }
+    if (u > 4.16 && u < 5 && sc.spat !== turn) {           // ptooey
+      sc.spat = turn;
+      for (let i = 0; i < 3; i++) {
+        petalRGB(.02 + Math.random() * .3, rgb);
+        sc.spit.push({ x: sc.catX + c[3] * a, y: gy + c[4] * a, vx: a * (15 + 9 * i + Math.random() * 6), vy: -a * (13 + Math.random() * 9), c: [rgb[0], rgb[1], rgb[2]] });
+      }
+    }
+    for (let i = sc.spit.length - 1; i >= 0; i--) {
+      const p = sc.spit[i];
+      p.vy += 62 * a * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.y >= gy - AR * .5) {                           // lands and lies there like any other petal
+        sc.drift.push({ x: p.x, y: gy - AR * .5, leafy: false, c: p.c, vx: 0, vy: 0, ph: 0, rest: t });
+        sc.spit.splice(i, 1); continue;
+      }
+      const col = Math.floor(p.x), row = Math.floor(p.y / AR);
+      put(col, row, 111, p.c[0], p.c[1], p.c[2]); put(col - 1, row, 39, p.c[0] * .5, p.c[1] * .5, p.c[2] * .5);
+    }
+  }
+
+  /* ---------- one frame ---------- */
+  function frame(t, dt) {
+    CH.fill(32);
+    // the whole bush leans with the breeze and rocks a little as gusts pass
+    const S = reduce ? 0 : scene.R * (.03 * Math.sin(t * .62) + .07 * wind(t) + .025 * wind(t) * Math.sin(t * 1.9)) * clamp01((t - 3.5) / 4);
+    stampDust(t);
+    stampGround(t);
+    if (!reduce) stampRain(t, dt);
+    for (const st of scene.stems) stampStem(st, t, S);
+    for (const lf of scene.leaves) stampLeaf(lf, t, S);
+    for (const h of scene.heads) stampHead(h, t, S);
+    stampDrift(t, dt);
+    stampCat(t, dt);
+    stampFlies(t);
+
+    // repaint only the cells that changed since the last frame
+    let last = -1, changed = 0;
+    const n = cols * rows;
+    for (let i = 0; i < n; i++) {
+      const code = CH[i];
+      if (code <= 32) {
+        if (PCH[i] > 32) { ctx.clearRect((i % cols) * cwD, ((i / cols) | 0) * chD, cwD, chD); PCH[i] = 32; changed++; }
+        continue;
+      }
+      const key = (CR[i] >> 2) << 12 | (CG[i] >> 2) << 6 | (CB[i] >> 2);
+      if (code === PCH[i] && key === PKEY[i]) continue;
+      const c = i % cols, r = (i / cols) | 0;
+      ctx.clearRect(c * cwD, r * chD, cwD, chD);
+      if (key !== last) {
+        let s = styles.get(key);
+        if (!s) { s = `rgb(${(CR[i] >> 2) << 2},${(CG[i] >> 2) << 2},${(CB[i] >> 2) << 2})`; styles.set(key, s); }
+        ctx.fillStyle = s; last = key;
+      }
+      ctx.fillText(GLYPH[code], (c + .5) * cwD, (r + .5) * chD);
+      PCH[i] = code; PKEY[i] = key; changed++;
+    }
+    if (changed) {
+      gctx.clearRect(0, 0, glow.width, glow.height);
+      gctx.drawImage(canvas, 0, 0, glow.width, glow.height);
+    }
+  }
+
+  /* ---------- sizing ----------
+     Cells are a whole number of device pixels, so repainting one never smudges its
+     neighbours, and small enough (about 3.5 to 4.5 CSS px wide) that shapes read clearly. */
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    if (r.width < 10 || r.height < 10) return false;
+    stW = r.width; stH = r.height;
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(3.4e6 / (stW * stH))));
+    // finer cells on a phone held close, slightly larger ones on an iPad or laptop
+    const want = Math.max(110, Math.min(180, Math.round(stW / lerp(3.4, 4.6, clamp01((stW - 430) / 400)))));
+    cwD = Math.max(3, Math.round(stW * dpr / want));
+    chD = Math.round(cwD * 1.9); AR = chD / cwD;
+    cols = Math.floor(stW * dpr / cwD);
+    rows = Math.max(24, Math.floor(stH * dpr / chD));
+    Hs = rows * AR;
+    canvas.width = cols * cwD; canvas.height = rows * chD;
+    const w = canvas.width / dpr, h = canvas.height / dpr;
+    for (const el of [canvas, glow]) {
+      el.style.width = w + 'px'; el.style.height = h + 'px';
+      el.style.left = (stW - w) / 2 + 'px'; el.style.top = (stH - h) + 'px';
+    }
+    glow.width = Math.max(1, Math.round(w / 2)); glow.height = Math.max(1, Math.round(h / 2));
+    ctx.font = `500 ${(cwD * 1.56).toFixed(2)}px "DM Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const n = cols * rows;
+    CH = new Uint8Array(n); CR = new Uint8ClampedArray(n); CG = new Uint8ClampedArray(n); CB = new Uint8ClampedArray(n);
+    PCH = new Uint8Array(n).fill(32); PKEY = new Int32Array(n);
+    build();
+    return true;
+  }
+
+  /* ---------- the clock ---------- */
+  const END = 60;                 // "fully bloomed" for a still picture
+  let t0 = 0, lastNow = 0, running = false, onScreen = true;
+
+  function tick(now) {
+    if (!running) return;
+    requestAnimationFrame(tick);
+    if (!onScreen || document.hidden) { t0 += now - lastNow; lastNow = now; return; }
+    if (now - lastNow < 30) return;                 // about 30 frames a second is plenty
+    const dt = Math.min(.1, (now - lastNow) / 1000);
+    lastNow = now;
+    frame((now - t0) / 1000, dt);
+  }
+
+  function play() {
+    if (!resize()) return;
+    if (reduce) { frame(END, 0); return; }
+    t0 = lastNow = performance.now();
+    if (!running) { running = true; requestAnimationFrame(tick); }
+  }
+
+  /* ---------- the words ---------- */
+  const sorry = document.getElementById('sorry');
+  const words = document.getElementById('words');
+  const again = document.getElementById('again');
+
+  function sequenceText() {
+    const text = sorry.textContent.trim();
+    sorry.setAttribute('aria-label', text);
+    sorry.textContent = '';
+    const chars = [...text].map(ch => {
+      const s = document.createElement('span');
+      s.className = 'ch'; s.textContent = ch; s.setAttribute('aria-hidden', 'true');
+      sorry.appendChild(s); return s;
+    });
+    const caret = document.createElement('span');
+    caret.className = 'caret'; caret.setAttribute('aria-hidden', 'true');
+    caret.style.visibility = 'hidden';
+    sorry.appendChild(caret);
+    [...words.children].forEach((p, i) => { p.style.transitionDelay = Math.min(i * .45, 2.7) + 's'; });
+    document.documentElement.classList.add('seq');
+
+    setTimeout(() => {
+      caret.style.visibility = '';
+      let i = 0;
+      (function type() {
+        if (i < chars.length) {
+          chars[i].classList.add('on');
+          sorry.insertBefore(caret, chars[i].nextSibling);
+          const pause = chars[i].textContent === ' ' ? 260 : 95 + Math.random() * 90;
+          i++; setTimeout(type, pause);
+        } else {
+          setTimeout(() => words.classList.add('in'), 700);
+          setTimeout(() => { again.classList.add('in'); caret.classList.add('done'); }, 3600);
+        }
+      })();
+    }, 6800);
+  }
+
+  /* ---------- start ---------- */
+  function start() {
+    play();
+    if (!reduce) sequenceText();
+  }
+  function whenVisible(fn) {
+    if (!document.hidden) return fn();
+    document.addEventListener('visibilitychange', function once() {
+      if (!document.hidden) { document.removeEventListener('visibilitychange', once); fn(); }
+    });
+  }
+  const fontReady = document.fonts && document.fonts.load
+    ? Promise.race([document.fonts.load('500 12px "DM Mono"'), new Promise(r => setTimeout(r, 1400))]).catch(() => {})
+    : Promise.resolve();
+  fontReady.then(() => whenVisible(start));
+
+  again.addEventListener('click', () => {
+    play();
+    stage.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  });
+
+  // touching the flower makes the florets under your finger close and open again
+  function touch(e) {
+    if (!scene || reduce) return;
+    const r = canvas.getBoundingClientRect();
+    pointer = { x: (e.clientX - r.left) / r.width * cols, y: (e.clientY - r.top) / r.height * rows * AR, t: (performance.now() - t0) / 1000 };
+  }
+  canvas.addEventListener('pointermove', touch);
+  canvas.addEventListener('pointerdown', touch);
+
+  let rz = 0;
+  new ResizeObserver(() => {
+    cancelAnimationFrame(rz);
+    rz = requestAnimationFrame(() => {
+      const r = stage.getBoundingClientRect();
+      if (Math.abs(r.width - stW) < 1 && Math.abs(r.height - stH) < 1) return;
+      if (!scene) return;
+      const keep = performance.now() - t0;
+      if (resize()) { if (reduce) frame(END, 0); else t0 = performance.now() - keep; }
+    });
+  }).observe(stage);
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(es => { onScreen = es[0].isIntersecting; }).observe(stage);
+  }
+})();
+</script>
+</body>
+</html>
