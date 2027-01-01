@@ -1,0 +1,39 @@
+/* Letters in text: what the gallery and the letter page share. */
+:root {
+  --night: #08060b;        /* the page */
+  --plum: #1e0e23;         /* faint bloom of light behind a scene */
+  --ink: #f6f2ff;          /* headlines, lit like a sign */
+  --letter: #cdd0de;       /* running text */
+  --mute: #7c8198;         /* quiet labels and controls */
+  --blush: #ff5fc4;        /* accent: caret, focus, neon */
+  --violet: #ff9be0;       /* the glow around headlines */
+  --font-mono: "DM Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-letter: "Newsreader", "Iowan Old Style", Georgia, serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { margin: 0; background: var(--night); }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  background: var(--night);
+  color: var(--ink);
+  font-family: var(--font-letter);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* a scene: the engine adds two canvases, sized so each character cell is a whole number of pixels */
+.ascii-stage { position: relative; overflow: hidden; }
+.ascii-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(62% 48% at 50% 40%, var(--plum), transparent 74%);
+  pointer-events: none;
+}
+.ascii-canvas, .ascii-glow { position: absolute; left: 0; top: 0; display: block; }
+.ascii-canvas { touch-action: pan-y; }
+/* a blurred copy of the drawing underneath gives the characters their neon halo */
+.ascii-glow { filter: blur(var(--glow-blur, 7px)) saturate(1.7) brightness(1.5); opacity: .9; pointer-events: none; }

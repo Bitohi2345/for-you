@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Letters in text</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="art.css">
+<style>
+  .wrap { max-width: 1180px; margin-inline: auto; padding: 56px 20px 96px; }
+
+  .top { max-width: 40rem; margin-bottom: 44px; }
+  .top h1 {
+    margin: 0 0 .5em;
+    font-family: var(--font-mono);
+    font-weight: 300;
+    font-size: clamp(2rem, 8vw, 3.2rem);
+    line-height: 1.05;
+    letter-spacing: -0.045em;
+    text-shadow: 0 0 9px var(--violet), 0 0 34px var(--blush);
+    text-wrap: balance;
+  }
+  .top p {
+    margin: 0;
+    font-size: 1.14rem;
+    line-height: 1.6;
+    color: var(--letter);
+    text-wrap: pretty;
+  }
+  .top a { color: var(--ink); text-underline-offset: 3px; }
+
+  h2 {
+    margin: 52px 0 18px;
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-size: .8rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--mute);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+    gap: 30px 22px;
+  }
+  .card {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+    /* the browser skips drawing cards that are far off screen; the script pauses them too */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 250px auto 400px;
+  }
+  .card .ascii-stage {
+    --glow-blur: 4px;
+    aspect-ratio: 4 / 5;
+    border-radius: 6px;
+    background: var(--bg, #000);
+    outline: 1px solid color-mix(in srgb, var(--accent, #fff) 16%, transparent);
+    transition: outline-color .2s ease;
+  }
+  .card:hover .ascii-stage { outline-color: color-mix(in srgb, var(--accent, #fff) 55%, transparent); }
+  .card:focus-visible { outline: 2px solid var(--blush); outline-offset: 6px; border-radius: 6px; }
+  .card h3 {
+    margin: 13px 0 3px;
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-size: .98rem;
+    letter-spacing: -0.01em;
+  }
+  .card p { margin: 0; font-size: 1rem; line-height: 1.45; color: var(--letter); text-wrap: pretty; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <h1>Letters in text</h1>
+    <p>Every picture here is drawn live out of letters and punctuation. Pick one, and it opens as a page with room for your own words underneath. The first one made was <a href="../">the hydrangea</a>.</p>
+  </header>
+  <div id="groups"></div>
+</main>
+
+<script src="engine.js"></script>
+<script src="scenes-flowers.js"></script>
+<script src="scenes-sky.js"></script>
+<script src="scenes-land.js"></script>
+<script>
+(() => {
+  'use strict';
+  const A = window.ASCII, root = document.getElementById('groups');
+  const q = new URLSearchParams(location.search);
+  const offset = q.has('t') ? Number(q.get('t')) || 0 : 14;       // previews start part-way in, already grown
+  const skipsOffscreen = 'contentVisibility' in document.documentElement.style;
+  const io = skipsOffscreen ? null : new IntersectionObserver(es => es.forEach(e => e.target.show(e.isIntersecting)), { rootMargin: '200px' });
+
+  const groups = [];
+  for (const def of A.scenes) if (!groups.includes(def.group)) groups.push(def.group);
+
+  for (const name of groups) {
+    const h = document.createElement('h2'); h.textContent = name;
+    const grid = document.createElement('div'); grid.className = 'grid';
+    root.append(h, grid);
+    for (const def of A.scenes) {
+      if (def.group !== name) continue;
+      const card = document.createElement('a');
+      card.className = 'card'; card.href = 'letter.html?art=' + encodeURIComponent(def.id);
+      const stage = document.createElement('div');
+      stage.className = 'ascii-stage';
+      stage.style.setProperty('--bg', def.theme.bg); stage.style.setProperty('--plum', def.theme.halo); stage.style.setProperty('--accent', def.theme.accent);
+      const title = document.createElement('h3'); title.textContent = def.title;
+      const blurb = document.createElement('p'); blurb.textContent = def.blurb;
+      card.append(stage, title, blurb);
+      grid.append(card);
+
+      // a preview is built the first time its card comes near the screen, and sleeps when it leaves
+      let inst = null;
+      card.show = on => {
+        if (!on) { if (inst) inst.wake(false); return; }
+        requestAnimationFrame(() => {
+          if (!inst) inst = A.mount(stage, def, { cols: 84, fps: 15, offset });
+          if (!inst.ready) inst.play();
+          inst.wake(true);
+        });
+      };
+      if (skipsOffscreen) card.addEventListener('contentvisibilityautostatechange', e => card.show(!e.skipped));
+      else io.observe(card);
+    }
+  }
+})();
+</script>
+</body>
+</html>
